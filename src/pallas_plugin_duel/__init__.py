@@ -12,6 +12,7 @@ from nonebot.plugin import PluginMetadata
 from nonebot.rule import Rule
 from nonebot.typing import T_State
 from packages.help.plugin_manager import is_plugin_disabled
+from pallas.api.logging import format_plugin_event
 from pallas.api.metadata import (
     PLUGIN_EXTRA_VERSION,
     PLUGIN_HOMEPAGE,
@@ -39,7 +40,7 @@ from pallas_plugin_duel.duel_bots import (
     raw_message_has_at,
     resolve_duel_round_count,
 )
-from pallas_plugin_duel.duel_penalty import apply_duel_penalties
+from pallas_plugin_duel.duel_penalty import apply_duel_penalties, resolve_winner_loser
 from pallas_plugin_duel.duel_qte import complete_duel_qte, duel_qte_exact_rule
 from pallas_plugin_duel.duel_round_engine import (
     begin_duel_command,
@@ -400,6 +401,13 @@ async def run_duel_match(
     await bind_group_owned_gate("duel", event.group_id, int(event.self_id), gate_sec=7200)
     if bot_mode:
         await start_duel_pair(event.group_id, int(challenger_id), int(defender_id))
+    logger.info(
+        format_plugin_event(
+            "duel_start",
+            f"Bot [{event.self_id}] started a duel in group [{event.group_id}] "
+            f"(challenger=[{challenger_id}] defender=[{defender_id}])",
+        )
+    )
 
     try:
         stacks = await play_duel_rounds(
@@ -426,6 +434,15 @@ async def run_duel_match(
             "节庆剧目表读不出来……请检查插件内 event_packs/default 下 JSON。",
         )
         return
+
+    pair = resolve_winner_loser(challenger_id, defender_id, stacks)
+    logger.info(
+        format_plugin_event(
+            "duel_end",
+            f"Bot [{event.self_id}] duel in group [{event.group_id}] ended "
+            f"(challenger=[{challenger_id}] defender=[{defender_id}] winner=[{pair[0] if pair else 'tie'}])",
+        )
+    )
 
     await apply_duel_penalties(
         event.group_id,
@@ -632,3 +649,9 @@ async def _(bot: Bot, event: GroupMessageEvent, state: T_State) -> None:
     if event.group_id in BLOCK_LIST:
         return
     await reload_duel_events_msg.send(reload_event_pools())
+    logger.info(
+        format_plugin_event(
+            "duel_reload",
+            f"Bot [{event.self_id}] reloaded duel event pools in group [{event.group_id}]",
+        )
+    )

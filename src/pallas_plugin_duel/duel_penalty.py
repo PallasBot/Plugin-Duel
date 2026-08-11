@@ -12,6 +12,7 @@ from nonebot.adapters.onebot.v11 import GroupMessageEvent, permission
 from nonebot.exception import ActionFailed
 from nonebot.rule import Rule
 from pallas.api.config import BotConfig, GroupConfig
+from pallas.api.logging import format_plugin_event
 from pallas.api.utils import is_bot_admin
 
 from pallas_plugin_duel.config import plugin_config
@@ -204,7 +205,12 @@ async def _restore_one(group_id: int, user_id: int) -> None:
     if pen is None:
         return
     await set_member_card(pen.applied_bot_id, group_id, user_id, pen.original_card)
-    logger.info(f"duel penalty restored card gid={group_id} uid={user_id}")
+    logger.info(
+        format_plugin_event(
+            "duel_penalty_restore",
+            f"Bot [{pen.applied_bot_id}] restored the group card of user [{user_id}] in group [{group_id}]",
+        )
+    )
 
 
 def _schedule_restore(group_id: int, user_id: int, delay_sec: float) -> None:
@@ -251,8 +257,11 @@ async def register_penalty(
     if kind == PenaltyKind.HUMAN_NOISE:
         await send_human_penalty_notice(group_id, handler_bot_id, uid)
     logger.info(
-        f"duel penalty start gid={group_id} uid={uid} kind={kind} "
-        f"handler={handler_bot_id} min={plugin_config.duel_penalty_minutes}"
+        format_plugin_event(
+            "duel_penalty",
+            f"Bot [{handler_bot_id}] applied a duel penalty to user [{uid}] in group [{group_id}] "
+            f"(kind={kind}, minutes={plugin_config.duel_penalty_minutes})",
+        )
     )
 
 
