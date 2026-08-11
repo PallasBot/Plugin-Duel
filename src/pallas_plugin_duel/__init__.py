@@ -89,6 +89,7 @@ async def _register_duel_plugin_coord() -> None:
         list_group_online_bot_ids=list_group_online_bot_ids,
         list_local_fleet_bots_in_group=list_local_fleet_bots_in_group,
     )
+    logger.info(format_plugin_event("ready", "Registered duel coords and fleet probe"))
 
 
 @get_driver().on_startup
