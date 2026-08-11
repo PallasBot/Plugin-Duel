@@ -3,6 +3,10 @@
 本文件依据 git tag 历史整理，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 新提交合入后请在 `## [Unreleased]` 下记录，发布时随版本 tag 归档。
 
+## [Unreleased]
+
+- feat(logging): 统一决斗事件文案
+
 ## [4.0.21] - 2026-08-11
 
 - feat(logging): 补充决斗对局、胜负惩罚与事件重载业务事件日志

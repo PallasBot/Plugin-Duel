@@ -404,8 +404,8 @@ async def run_duel_match(
     logger.info(
         format_plugin_event(
             "duel_start",
-            f"Bot [{event.self_id}] started a duel in group [{event.group_id}] "
-            f"(challenger=[{challenger_id}] defender=[{defender_id}])",
+            f"Bot [{event.self_id}] started a duel in group [{event.group_id}], "
+            f"challenger [{challenger_id}] versus defender [{defender_id}]",
         )
     )
 
@@ -439,8 +439,8 @@ async def run_duel_match(
     logger.info(
         format_plugin_event(
             "duel_end",
-            f"Bot [{event.self_id}] duel in group [{event.group_id}] ended "
-            f"(challenger=[{challenger_id}] defender=[{defender_id}] winner=[{pair[0] if pair else 'tie'}])",
+            f"Bot [{event.self_id}] duel in group [{event.group_id}] ended, "
+            f"challenger [{challenger_id}] versus defender [{defender_id}], winner [{pair[0] if pair else 'tie'}]",
         )
     )
 

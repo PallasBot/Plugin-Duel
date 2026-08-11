@@ -259,8 +259,8 @@ async def register_penalty(
     logger.info(
         format_plugin_event(
             "duel_penalty",
-            f"Bot [{handler_bot_id}] applied a duel penalty to user [{uid}] in group [{group_id}] "
-            f"(kind={kind}, minutes={plugin_config.duel_penalty_minutes})",
+            f"Bot [{handler_bot_id}] applied a [{plugin_config.duel_penalty_minutes}] minutes duel penalty "
+            f"to user [{uid}] in group [{group_id}], kind [{kind}]",
         )
     )
 
