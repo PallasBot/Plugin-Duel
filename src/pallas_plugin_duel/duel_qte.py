@@ -11,6 +11,7 @@ from nonebot.adapters import Bot, Event  # noqa: TC002  # NoneBot 依赖解析�
 from nonebot.adapters.onebot.v11 import GroupMessageEvent, Message
 from nonebot.rule import Rule
 from pallas.api.platform import is_fleet_bot_qq
+from pallas.core.foundation.logging import log_rate_limited
 from pallas.core.platform.shard import context as shard_ctx
 
 from pallas_plugin_duel.config import plugin_config
@@ -314,7 +315,7 @@ def schedule_bot_qte_auto_answer(
                 if inst is not None:
                     await inst.send_group_msg(group_id=group_id, message=outgoing)
             except Exception as err:
-                logger.debug(f"duel bot qte send failed: {err}")
+                logger.debug("Bot QTE auto-answer send failed: {}", err)
         if not fut.done():
             fut.set_result(bool(success_roll and outgoing == required_key))
             sync_active_qte_group(str(group_id))
@@ -399,7 +400,7 @@ def schedule_bot_race_qte_auto_answer(
                     if inst is not None:
                         await inst.send_group_msg(group_id=group_id, message=outgoing)
                 except Exception as err:
-                    logger.debug(f"duel bot race qte send failed: {err}")
+                    logger.debug("Bot race QTE auto-answer send failed: {}", err)
             if not success_roll or outgoing != required_key:
                 return
             if race_coord_sid:
@@ -518,9 +519,19 @@ async def duel_qte_message_rule(bot: Bot, event: Event) -> bool:
         uid = event.get_user_id()
         if uid in (race.challenger_id, race.defender_id):
             matched = plain == race.required_key
-            logger.info(
-                f"duel qte input sid=r_{gid} kind=race uid={uid} matched={matched} "
-                f"deadline={race.deadline:.3f} text={plain!r} expected={race.required_key!r}"
+            log_rate_limited(
+                logger,
+                "info",
+                "duel_qte.input",
+                "Duel QTE input received in group [{}] from user [{}] (kind [{}]): matched [{}], "
+                "deadline [{}], text [{}], expected [{}]",
+                gid,
+                uid,
+                "race",
+                matched,
+                f"{race.deadline:.3f}",
+                plain,
+                race.required_key,
             )
             return matched
     sid = qte_session_id(event.group_id, event.get_user_id())
@@ -528,12 +539,27 @@ async def duel_qte_message_rule(bot: Bot, event: Event) -> bool:
     if sess is None or sess.future.done():
         return False
     if time.time() > sess.deadline:
-        logger.info(f"duel qte expired sid={sid} deadline={sess.deadline:.3f}")
+        logger.info(
+            "Duel QTE expired in group [{}] for user [{}], deadline was [{}]",
+            sid[0],
+            sid[1],
+            f"{sess.deadline:.3f}",
+        )
         return False
     matched = plain == sess.required_key
-    logger.info(
-        f"duel qte input sid={sid[0]}:{sid[1]} kind=single uid={event.get_user_id()} matched={matched} "
-        f"deadline={sess.deadline:.3f} text={plain!r} expected={sess.required_key!r}"
+    log_rate_limited(
+        logger,
+        "info",
+        "duel_qte.input",
+        "Duel QTE input received in group [{}] from user [{}] (kind [{}]): matched [{}], "
+        "deadline [{}], text [{}], expected [{}]",
+        sid[0],
+        event.get_user_id(),
+        "single",
+        matched,
+        f"{sess.deadline:.3f}",
+        plain,
+        sess.required_key,
     )
     return matched
 
@@ -549,7 +575,7 @@ def complete_duel_qte(event: GroupMessageEvent) -> None:
     if race is not None and not race.future.done() and uid in (race.challenger_id, race.defender_id):
         if event.get_plaintext().strip() == race.required_key:
             race.future.set_result(uid)
-            logger.info(f"duel qte completed sid=r_{gid} kind=race uid={uid}")
+            logger.info("Duel QTE completed (kind [{}]) in group [{}] by user [{}]", "race", gid, uid)
             sync_active_qte_group(gid)
         return
     sid = qte_session_id(event.group_id, uid)
@@ -557,7 +583,7 @@ def complete_duel_qte(event: GroupMessageEvent) -> None:
     if sess is None or sess.future.done():
         return
     sess.future.set_result(True)
-    logger.info(f"duel qte completed sid={sid[0]}:{sid[1]} kind=single uid={uid}")
+    logger.info("Duel QTE completed (kind [{}]) in group [{}] by user [{}]", "single", sid[0], uid)
     sync_active_qte_group(gid)
 
 
@@ -571,7 +597,7 @@ def resolve_qte_responder_qq(target: str, actor: str, challenger_id: str, defend
         return defender_id
     if target == "other":
         return defender_id if actor == "challenger" else challenger_id
-    logger.warning(f"duel qte unknown target={target!r}, fallback actor")
+    logger.warning("Unknown QTE target [{}], falling back to the actor as responder", target)
     return challenger_id if actor == "challenger" else defender_id
 
 
@@ -787,8 +813,9 @@ async def _run_operator_intrusion_race_qte(
         avatar_img = await resolve_operator_avatar_image(str(intrusion_ctx.get("op_id", "")))
         if not avatar_img:
             logger.error(
-                f"operator_intrusion race missing local avatar op_id={intrusion_ctx.get('op_id')} "
-                f"name={intrusion_ctx.get('name')}"
+                "干员乱入抢攻缺少本地头像，干员 [{}]（[{}]）",
+                intrusion_ctx.get("op_id"),
+                intrusion_ctx.get("name"),
             )
     split_image = need_avatar and bool(avatar_img)
     delivered = False
@@ -822,7 +849,7 @@ async def _run_operator_intrusion_race_qte(
             split_image_on_fail=split_image,
         )
     if not delivered:
-        logger.warning(f"operator_intrusion race prompt undelivered group={group_id}")
+        logger.warning("Operator intrusion race prompt was not delivered in group [{}]", group_id)
         snap = snapshot_combat(stacks)
         apply_effect_dicts(stacks, on_fail, actor)
         await send_duel_line(
@@ -858,8 +885,13 @@ async def _run_operator_intrusion_race_qte(
         defender_id=defender_id,
     )
     logger.info(
-        f"duel qte opened sid=r_{gid} kind=intrusion_race users={challenger_id},{defender_id} "
-        f"deadline={deadline:.3f} expected={required_key!r}"
+        "Duel QTE opened (kind [{}]) in group [{}] for users [{}] and [{}], deadline [{}], expected key [{}]",
+        "intrusion_race",
+        gid,
+        challenger_id,
+        defender_id,
+        f"{deadline:.3f}",
+        required_key,
     )
     sync_active_qte_group(gid)
     schedule_bot_race_qte_auto_answer(
@@ -876,7 +908,12 @@ async def _run_operator_intrusion_race_qte(
         winner_uid = await asyncio.wait_for(fut, timeout=window_sec + 1.0)
     except TimeoutError:
         winner_uid = None
-        logger.info(f"duel qte timed out sid=r_{gid} kind=intrusion_race deadline={deadline:.3f}")
+        logger.info(
+            "Duel QTE timed out (kind [{}]) in group [{}], deadline was [{}]",
+            "intrusion_race",
+            gid,
+            f"{deadline:.3f}",
+        )
     finally:
         _race_sessions.pop(gid, None)
         sync_active_qte_group(gid)
@@ -1011,7 +1048,7 @@ async def _run_operator_intrusion_qte(
         on_fail = []
 
     if not intrusion_ctx or not intrusion_ctx.get("name"):
-        logger.warning("operator_intrusion qte skipped: no operator ctx")
+        logger.warning("Operator intrusion QTE skipped because no operator context is available")
         snap = snapshot_combat(stacks)
         apply_effect_dicts(stacks, on_fail, actor)
         await send_duel_line(
@@ -1117,8 +1154,9 @@ async def _run_operator_intrusion_qte(
         avatar_img = await resolve_operator_avatar_image(str(intrusion_ctx.get("op_id", "")))
         if not avatar_img:
             logger.error(
-                f"operator_intrusion missing local avatar op_id={intrusion_ctx.get('op_id')} "
-                f"name={intrusion_ctx.get('name')}"
+                "干员乱入缺少本地头像，干员 [{}]（[{}]）",
+                intrusion_ctx.get("op_id"),
+                intrusion_ctx.get("name"),
             )
     split_image = need_avatar and bool(avatar_img)
     delivered = False
@@ -1152,7 +1190,7 @@ async def _run_operator_intrusion_qte(
             split_image_on_fail=split_image,
         )
     if not delivered:
-        logger.warning(f"operator_intrusion prompt undelivered group={group_id}")
+        logger.warning("Operator intrusion prompt was not delivered in group [{}]", group_id)
         snap = snapshot_combat(stacks)
         apply_effect_dicts(stacks, on_fail, actor)
         await send_duel_line(
@@ -1178,8 +1216,12 @@ async def _run_operator_intrusion_qte(
 
     _sessions[sid] = _DuelQteSession(future=fut, required_key=required_key, deadline=deadline)
     logger.info(
-        f"duel qte opened sid={sid[0]}:{sid[1]} kind=intrusion uid={responder} "
-        f"deadline={deadline:.3f} expected={required_key!r}"
+        "Duel QTE opened (kind [{}]) in group [{}] for user [{}], deadline [{}], expected key [{}]",
+        "intrusion",
+        sid[0],
+        responder,
+        f"{deadline:.3f}",
+        required_key,
     )
     sync_active_qte_group(sid[0])
     schedule_bot_qte_auto_answer(group_id, responder, required_key, fut, window_sec, qte_kind="intrusion")
@@ -1188,7 +1230,13 @@ async def _run_operator_intrusion_qte(
         ok = await asyncio.wait_for(fut, timeout=window_sec + 1.0)
     except TimeoutError:
         ok = False
-        logger.info(f"duel qte timed out sid={sid[0]}:{sid[1]} kind=intrusion deadline={deadline:.3f}")
+        logger.info(
+            "Duel QTE timed out (kind [{}]) in group [{}] for user [{}], deadline was [{}]",
+            "intrusion",
+            sid[0],
+            responder,
+            f"{deadline:.3f}",
+        )
     finally:
         _sessions.pop(sid, None)
         sync_active_qte_group(sid[0])
@@ -1334,7 +1382,7 @@ async def _run_keyword_race_qte(
 
     keys = spec.get("keys")
     if not isinstance(keys, list) or not keys:
-        logger.warning(f"duel event {d_ev.event_id} race qte.keys invalid")
+        logger.warning("Race QTE keys are invalid for event [{}]", d_ev.event_id)
         return
     valid_keys = [str(k) for k in keys if str(k).strip()]
     if not valid_keys:
@@ -1401,7 +1449,11 @@ async def _run_keyword_race_qte(
             immediate=True,
         )
     if not delivered:
-        logger.warning(f"race qte prompt undelivered group={group_id} event={d_ev.event_id}")
+        logger.warning(
+            "Race QTE prompt was not delivered in group [{}] for event [{}]",
+            group_id,
+            d_ev.event_id,
+        )
         snap = snapshot_combat(stacks)
         fail_actor = qte_actor_from_target(spec, actor)
         apply_effect_dicts(stacks, on_fail, fail_actor)
@@ -1434,8 +1486,13 @@ async def _run_keyword_race_qte(
         defender_id=defender_id,
     )
     logger.info(
-        f"duel qte opened sid=r_{gid} kind=keyword_race users={challenger_id},{defender_id} "
-        f"deadline={deadline:.3f} expected={required_key!r}"
+        "Duel QTE opened (kind [{}]) in group [{}] for users [{}] and [{}], deadline [{}], expected key [{}]",
+        "keyword_race",
+        gid,
+        challenger_id,
+        defender_id,
+        f"{deadline:.3f}",
+        required_key,
     )
     sync_active_qte_group(gid)
     schedule_bot_race_qte_auto_answer(
@@ -1452,7 +1509,12 @@ async def _run_keyword_race_qte(
         winner_uid = await asyncio.wait_for(fut, timeout=window_sec + 1.0)
     except TimeoutError:
         winner_uid = None
-        logger.info(f"duel qte timed out sid=r_{gid} kind=keyword_race deadline={deadline:.3f}")
+        logger.info(
+            "Duel QTE timed out (kind [{}]) in group [{}], deadline was [{}]",
+            "keyword_race",
+            gid,
+            f"{deadline:.3f}",
+        )
     finally:
         _race_sessions.pop(gid, None)
         sync_active_qte_group(gid)
@@ -1577,7 +1639,7 @@ async def run_event_qte_if_any(
 
     keys = spec.get("keys")
     if not isinstance(keys, list) or not keys:
-        logger.warning(f"duel event {d_ev.event_id} qte.keys invalid")
+        logger.warning("QTE keys are invalid for event [{}]", d_ev.event_id)
         return
     valid_keys = [str(k) for k in keys if str(k).strip()]
     if not valid_keys:
@@ -1640,7 +1702,11 @@ async def run_event_qte_if_any(
             immediate=True,
         )
     if not delivered:
-        logger.warning(f"keyword qte prompt undelivered group={group_id} event={d_ev.event_id}")
+        logger.warning(
+            "Keyword QTE prompt was not delivered in group [{}] for event [{}]",
+            group_id,
+            d_ev.event_id,
+        )
         snap = snapshot_combat(stacks)
         apply_effect_dicts(stacks, on_fail, actor)
         await send_duel_line(
@@ -1666,8 +1732,12 @@ async def run_event_qte_if_any(
 
     _sessions[sid] = _DuelQteSession(future=fut, required_key=required_key, deadline=deadline)
     logger.info(
-        f"duel qte opened sid={sid[0]}:{sid[1]} kind=keyword uid={responder} "
-        f"deadline={deadline:.3f} expected={required_key!r}"
+        "Duel QTE opened (kind [{}]) in group [{}] for user [{}], deadline [{}], expected key [{}]",
+        "keyword",
+        sid[0],
+        responder,
+        f"{deadline:.3f}",
+        required_key,
     )
     sync_active_qte_group(sid[0])
     schedule_bot_qte_auto_answer(
@@ -1684,7 +1754,13 @@ async def run_event_qte_if_any(
         ok = await asyncio.wait_for(fut, timeout=window_sec + 1.0)
     except TimeoutError:
         ok = False
-        logger.info(f"duel qte timed out sid={sid[0]}:{sid[1]} kind=keyword deadline={deadline:.3f}")
+        logger.info(
+            "Duel QTE timed out (kind [{}]) in group [{}] for user [{}], deadline was [{}]",
+            "keyword",
+            sid[0],
+            responder,
+            f"{deadline:.3f}",
+        )
     finally:
         _sessions.pop(sid, None)
         sync_active_qte_group(sid[0])

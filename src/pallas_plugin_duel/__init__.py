@@ -12,7 +12,7 @@ from nonebot.plugin import PluginMetadata
 from nonebot.rule import Rule
 from nonebot.typing import T_State
 from packages.help.plugin_manager import is_plugin_disabled
-from pallas.api.logging import format_plugin_event
+from pallas.api.logging import format_plugin_event, register_plugin_startup_ready
 from pallas.api.metadata import (
     PLUGIN_EXTRA_VERSION,
     PLUGIN_HOMEPAGE,
@@ -89,7 +89,7 @@ async def _register_duel_plugin_coord() -> None:
         list_group_online_bot_ids=list_group_online_bot_ids,
         list_local_fleet_bots_in_group=list_local_fleet_bots_in_group,
     )
-    logger.info(format_plugin_event("ready", "Registered duel coords and fleet probe"))
+    register_plugin_startup_ready("duel", detail="已注册决斗坐标与舰队探测")
 
 
 @get_driver().on_startup
@@ -519,6 +519,12 @@ async def duel(matcher, bot: Bot, event: GroupMessageEvent, state: T_State) -> N
             return
         if not await try_claim_duel_message(event):
             return
+        logger.debug(
+            "Bot [{}] declined a solo duel in group [{}] from user [{}] because no opponent was specified",
+            event.self_id,
+            event.group_id,
+            event.user_id,
+        )
         await send_duel_user_reply(matcher, event.group_id, "台上还缺一位对手，无法开演。")
         return
 
@@ -530,6 +536,12 @@ async def duel(matcher, bot: Bot, event: GroupMessageEvent, state: T_State) -> N
     challenger = match.group(1)
 
     if challenger == defender:
+        logger.debug(
+            "Bot [{}] declined a solo duel in group [{}] from user [{}] because they challenged themselves",
+            event.self_id,
+            event.group_id,
+            event.user_id,
+        )
         await send_duel_user_reply(matcher, event.group_id, "左脚踩右脚也不能上天哦。")
         return
 
@@ -584,7 +596,7 @@ async def _(bot: Bot, event: GroupMessageEvent, state: T_State) -> None:
         return
     if not await try_claim_duel_message(event):
         logger.warning(
-            "duel.cage: message claim lost group={} narrator={} pair={}",
+            "Duel cage message claim was lost in group [{}], narrator [{}], pair [{}]",
             event.group_id,
             narrator,
             pair,
@@ -604,7 +616,7 @@ async def _(bot: Bot, event: GroupMessageEvent, state: T_State) -> None:
             message_claimed=True,
         ):
             logger.warning(
-                "duel.cage: busy but user reply slot lost group={} narrator={}",
+                "Duel cage is busy but the user reply slot was lost in group [{}], narrator [{}]",
                 event.group_id,
                 narrator,
             )
@@ -617,7 +629,7 @@ async def _(bot: Bot, event: GroupMessageEvent, state: T_State) -> None:
             message_claimed=True,
         ):
             logger.warning(
-                "duel.cage: cooldown but user reply slot lost group={} narrator={}",
+                "Duel cage is on cooldown but the user reply slot was lost in group [{}], narrator [{}]",
                 event.group_id,
                 narrator,
             )
@@ -653,6 +665,6 @@ async def _(bot: Bot, event: GroupMessageEvent, state: T_State) -> None:
     logger.info(
         format_plugin_event(
             "duel_reload",
-            f"Bot [{event.self_id}] reloaded duel event pools in group [{event.group_id}]",
+            f"Bot [{event.self_id}] 在群 [{event.group_id}] 重载了决斗事件池",
         )
     )

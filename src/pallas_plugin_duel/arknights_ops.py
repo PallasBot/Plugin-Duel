@@ -108,14 +108,15 @@ def get_operators_payload() -> dict[str, Any]:
         path = operators_json_path()
         if not path.is_file():
             logger.warning(
-                f"duel arknights: missing {path}, will auto-sync if enabled or run scripts/fetch_arknights_duel_data.py"
+                "干员数据表缺失：{}；若已开启自动同步将尝试拉取，或运行 scripts/fetch_arknights_duel_data.py",
+                path,
             )
             _operators_payload = {"operators": [], "count": 0}
         else:
             try:
                 _operators_payload = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError) as err:
-                logger.error(f"duel arknights: load fail {path}: {err}")
+                logger.error("干员数据表加载失败，路径 [{}]：{}", path, err)
                 _operators_payload = {"operators": [], "count": 0}
     return _operators_payload
 
@@ -312,5 +313,5 @@ async def resolve_operator_avatar_image(op_id: str) -> bytes | None:
         path = await ensure_duel_avatar(cid, allow_download=True)
         if path:
             return operator_avatar_bytes(cid)
-    logger.warning(f"duel arknights: no local avatar for {cid}")
+    logger.warning("干员本地头像缺失：{}", cid)
     return None

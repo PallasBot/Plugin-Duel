@@ -174,7 +174,7 @@ async def set_member_card(bot_id: int, group_id: int, user_id: int, card: str) -
             )
             return True
         except ActionFailed as err:
-            logger.debug(f"duel penalty set_group_card failed gid={group_id} uid={user_id}: {err}")
+            logger.debug("Failed to set the penalty group card in group [{}] for user [{}]: {}", group_id, user_id, err)
             return False
     return await set_group_card_as_bot(bot_id, group_id, int(user_id), card)
 
@@ -195,7 +195,7 @@ async def send_human_penalty_notice(group_id: int, handler_bot_id: int, user_id:
     try:
         await bot.send_group_msg(group_id=group_id, message=body)
     except ActionFailed as err:
-        logger.debug(f"duel penalty human notice failed gid={group_id} uid={user_id}: {err}")
+        logger.debug("Failed to send the penalty notice in group [{}] for user [{}]: {}", group_id, user_id, err)
 
 
 async def _restore_one(group_id: int, user_id: int) -> None:
@@ -361,7 +361,7 @@ async def _(bot: Bot, event: GroupMessageEvent) -> None:
         try:
             await bot.delete_msg(message_id=event.message_id)
         except ActionFailed as err:
-            logger.debug(f"duel penalty delete_msg failed gid={event.group_id}: {err}")
+            logger.debug("Failed to delete the penalty message in group [{}]: {}", event.group_id, err)
 
     reply = (
         plugin_config.duel_penalty_bot_fake_msg
@@ -374,4 +374,9 @@ async def _(bot: Bot, event: GroupMessageEvent) -> None:
     try:
         await inst.send_group_msg(group_id=event.group_id, message=reply)
     except ActionFailed as err:
-        logger.debug(f"duel penalty bot reply failed gid={event.group_id} uid={event.user_id}: {err}")
+        logger.debug(
+            "Failed to send the penalty bot reply in group [{}] for user [{}]: {}",
+            event.group_id,
+            event.user_id,
+            err,
+        )

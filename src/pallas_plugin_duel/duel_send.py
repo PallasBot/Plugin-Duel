@@ -269,7 +269,7 @@ async def _route_send_outbound(
             log_duel_send_error(
                 err,
                 group_id=group_id,
-                detail=f"duel matcher.send failed group={group_id}: {err}",
+                detail=f"Failed to send the duel line via matcher in group [{group_id}]: {err}",
             )
             return False
     qq = _speaker_qq(speaker, challenger_id, defender_id)
@@ -298,7 +298,7 @@ async def _route_send_outbound(
         log_duel_send_error(
             err,
             group_id=group_id,
-            detail=f"duel send_group_msg failed group={group_id} qq={qq}: {err}",
+            detail=f"Failed to send the duel line as bot [{qq}] in group [{group_id}]: {err}",
         )
     try:
         await matcher.send(outbound)
@@ -307,7 +307,7 @@ async def _route_send_outbound(
         log_duel_send_error(
             err,
             group_id=group_id,
-            detail=f"duel matcher.send fallback failed group={group_id}: {err}",
+            detail=f"Failed to deliver the duel line via matcher fallback in group [{group_id}]: {err}",
         )
         return False
 
@@ -357,18 +357,23 @@ async def deliver_duel_line(
         )
         img_ok = await _route_send_outbound(img_only, **{**send_kwargs, "image_bytes": image_bytes})
         if img_ok and (text_ok or not message_has_content(chunk)):
-            logger.info(f"duel send split text+image group={group_id}")
+            logger.info("Duel line sent as split text and image in group [{}]", group_id)
             return True
-        logger.warning(f"duel intrusion image not sent group={group_id} text_ok={text_ok} img_ok={img_ok}")
+        logger.warning(
+            "Intrusion image could not be sent in group [{}] (text sent [{}], image sent [{}])",
+            group_id,
+            text_ok,
+            img_ok,
+        )
         return False
     if image_bytes and message_has_content(chunk):
         text_only = build_duel_outbound_message(chunk, image_bytes=None)
         if await _route_send_outbound(text_only, **send_kwargs):
-            logger.info(f"duel send text-only fallback group={group_id} (avatar skipped)")
+            logger.info("Duel line sent as text-only fallback in group [{}] (avatar skipped)", group_id)
             return True
     if not message_has_content(chunk):
         return False
-    logger.warning(f"duel send dropped group={group_id}")
+    logger.warning("Duel line delivery was dropped in group [{}]", group_id)
     return False
 
 

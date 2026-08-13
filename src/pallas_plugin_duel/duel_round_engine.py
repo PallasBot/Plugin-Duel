@@ -249,16 +249,16 @@ def _parse_qte(raw: dict[str, Any] | None, eid: str) -> dict[str, Any] | None:
     if raw is None:
         return None
     if not isinstance(raw, dict):
-        logger.warning(f"duel event {eid} qte must be object, ignored")
+        logger.warning("事件包 [{}] 的 QTE 必须是对象，已忽略", eid)
         return None
     if raw.get("type") == "operator_intrusion":
         return raw
     keys = raw.get("keys")
     if not isinstance(keys, list) or not keys:
-        logger.warning(f"duel event {eid} qte.keys missing or empty, ignored")
+        logger.warning("事件包 [{}] 的 QTE keys 缺失或为空，已忽略", eid)
         return None
     if not all(isinstance(x, (str, int, float)) for x in keys):
-        logger.warning(f"duel event {eid} qte.keys invalid types, ignored")
+        logger.warning("事件包 [{}] 的 QTE keys 类型无效，已忽略", eid)
         return None
     return raw
 
@@ -344,7 +344,7 @@ def _parse_event(raw: dict[str, Any], pool: PoolName) -> LoadedEvent | None:
             damage2_max=d2_hi,
         )
     except (KeyError, TypeError, ValueError) as err:
-        logger.warning(f"duel event parse skip pool={pool}: {err}")
+        logger.warning("Event in pool [{}] was skipped because it could not be parsed: {}", pool, err)
         return None
 
 
@@ -369,15 +369,15 @@ def _read_event_pools_from_disk() -> dict[PoolName, list[LoadedEvent]]:
     for pool, fname in mapping:
         path = base / fname
         if not path.is_file():
-            logger.warning(f"duel event pack missing: {path}")
+            logger.warning("决斗事件包缺失：{}", path)
             continue
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as err:
-            logger.error(f"duel event pack load fail {path}: {err}")
+            logger.error("决斗事件包加载失败，路径 [{}]：{}", path, err)
             continue
         if not isinstance(data, list):
-            logger.warning(f"duel event pack not a list: {path}")
+            logger.warning("决斗事件包不是列表结构：{}", path)
             continue
         for item in data:
             if isinstance(item, dict):
@@ -436,7 +436,7 @@ def _resolve_subject(target: str, actor: Actor) -> list[Actor]:
         return ["challenger", "defender"]
     if target == "other":
         return ["defender"] if actor == "challenger" else ["challenger"]
-    logger.warning(f"duel unknown effect target={target!r}, ignored")
+    logger.warning("Unknown effect target [{}] was ignored", target)
     return []
 
 
@@ -496,7 +496,7 @@ def _apply_effect(
             else:
                 stacks.defender_hp = min(COMBAT_START_HP, stacks.defender_hp + heal)
     else:
-        logger.warning(f"duel unknown effect type={etype!r}, ignored")
+        logger.warning("Unknown effect type [{}] was ignored", etype)
 
     stacks.clamp()
 
@@ -1298,10 +1298,10 @@ async def play_duel_rounds(
 
     pools = get_event_pools()
     if not pools["challenger"] or not pools["defender"]:
-        logger.error("duel challenger/defender event pool empty")
+        logger.error("The challenger/defender event pool is empty")
         return None
     if not pools["public"]:
-        logger.warning("duel public pool empty, public rounds will skip")
+        logger.warning("The public event pool is empty, public rounds will be skipped")
 
     routing_token = bind_duel_routing_bot(bot)
     labels = await resolve_duel_labels(bot, group_id, challenger_id, defender_id)

@@ -204,7 +204,7 @@ async def resolve_shard_group_online_bot_ids(group_id: int) -> list[int]:
     # member list 不可用且 presence 足够：跳过全 catalog 逐号 probe
     if member_api_unusable and len(relaxed) >= 2:
         logger.debug(
-            "duel: group {} member API unusable, use presence-online fleet (n={})",
+            "Group [{}] member list API is unusable, using the presence-online fleet ([{}] bots)",
             group_id,
             len(relaxed),
         )
@@ -215,20 +215,21 @@ async def resolve_shard_group_online_bot_ids(group_id: int) -> list[int]:
         # fallback 已成功：DEBUG，避免每局决斗刷 WARNING
         if list_err:
             logger.debug(
-                "duel: get_group_member_list failed group={} per-bot probe (found={}): {}",
+                "Fetching the group [{}] member list failed, per-bot probing found [{}] bots: {}",
                 group_id,
                 len(probed),
                 list_err,
             )
         elif list_empty or not member_ids:
             logger.debug(
-                "duel: member list empty/unparsed group={} per-bot probe (found={})",
+                "Group [{}] member list is empty or could not be parsed, per-bot probing found [{}] bots",
                 group_id,
                 len(probed),
             )
         else:
             logger.debug(
-                "duel: group {} fleet∩member_list={} catalog={} per-bot probe (found={})",
+                "Group [{}] fleet overlap with the member list is [{}] of [{}] catalog bots, "
+                "per-bot probing found [{}]",
                 group_id,
                 len(out),
                 len(catalog),
@@ -238,7 +239,7 @@ async def resolve_shard_group_online_bot_ids(group_id: int) -> list[int]:
 
     if len(relaxed) >= 2:
         logger.debug(
-            "duel: group {} member API unusable, use presence-online fleet (n={})",
+            "Group [{}] member list API is unusable, using the presence-online fleet ([{}] bots)",
             group_id,
             len(relaxed),
         )
@@ -246,7 +247,7 @@ async def resolve_shard_group_online_bot_ids(group_id: int) -> list[int]:
 
     if list_err:
         logger.warning(
-            "duel: get_group_member_list failed group={} fallback per-bot probe (found={}): {}",
+            "Fetching the group [{}] member list failed, per-bot probing found [{}] bots: {}",
             group_id,
             len(probed),
             list_err,
@@ -256,7 +257,8 @@ async def resolve_shard_group_online_bot_ids(group_id: int) -> list[int]:
         if len(sample) > 400:
             sample = sample[:400] + "..."
         logger.warning(
-            "duel: member list empty/unparsed group={} type={} sample={} probe_found={}",
+            "Group [{}] member list is empty or could not be parsed (type [{}], sample [{}]), "
+            "per-bot probing found [{}] bots",
             group_id,
             type(raw).__name__,
             sample,
@@ -264,7 +266,7 @@ async def resolve_shard_group_online_bot_ids(group_id: int) -> list[int]:
         )
     elif probed:
         logger.debug(
-            "duel: group {} fleet∩member_list={} catalog={} per-bot probe (found={})",
+            "Group [{}] fleet overlap with the member list is [{}] of [{}] catalog bots, per-bot probing found [{}]",
             group_id,
             len(out),
             len(catalog),
@@ -274,7 +276,7 @@ async def resolve_shard_group_online_bot_ids(group_id: int) -> list[int]:
     out = probed
     if len(out) < 2:
         logger.warning(
-            "duel: group {} has {} fleet bot(s) after probe (catalog={}, presence={})",
+            "Group [{}] has only [{}] fleet bot(s) after probing ([{}] in catalog, [{}] presence-online)",
             group_id,
             len(out),
             len(catalog),
