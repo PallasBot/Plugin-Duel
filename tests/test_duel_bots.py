@@ -39,6 +39,25 @@ def test_list_group_online_bot_ids_stops_on_fleet_probe_timeout(monkeypatch) -> 
     assert asyncio.run(duel_bots.list_group_online_bot_ids(1)) == []
 
 
+def test_list_local_fleet_bots_in_group_does_not_hang_on_member_list(monkeypatch) -> None:
+    import asyncio
+
+    from pallas.api import platform
+
+    from pallas_plugin_duel import duel_bots
+
+    class FakeBot:
+        async def get_group_member_list(self, **_kwargs):
+            await asyncio.sleep(60)
+
+    monkeypatch.setattr(platform, "get_catalog_bot_ids", lambda: {1, 2})
+    monkeypatch.setattr(duel_bots, "get_bots", lambda: {"1": FakeBot()})
+    monkeypatch.setattr(duel_bots, "probe_fleet_bots_in_group", AsyncMock(return_value=[]))
+
+    result = asyncio.run(duel_bots.list_local_fleet_bots_in_group(123))
+    assert result == []
+
+
 def test_unified_resolver_prefers_recent_local_observations(monkeypatch) -> None:
     import asyncio
 

@@ -118,10 +118,13 @@ async def probe_fleet_bots_in_group(caller: Any, group_id: int, catalog: frozens
     async def one(bid: int) -> int | None:
         async with sem:
             try:
-                await caller.get_group_member_info(  # type: ignore[union-attr]
-                    group_id=group_id,
-                    user_id=int(bid),
-                    no_cache=True,
+                await asyncio.wait_for(
+                    caller.get_group_member_info(  # type: ignore[union-attr]
+                        group_id=group_id,
+                        user_id=int(bid),
+                        no_cache=True,
+                    ),
+                    timeout=_FLEET_PROBE_TIMEOUT_SEC,
                 )
             except Exception:
                 return None
@@ -341,7 +344,10 @@ async def list_local_fleet_bots_in_group(group_id: int) -> list[int]:
     if not scope:
         return []
     try:
-        raw = await caller.get_group_member_list(group_id=group_id, no_cache=True)  # type: ignore[union-attr]
+        raw = await asyncio.wait_for(
+            caller.get_group_member_list(group_id=group_id, no_cache=True),  # type: ignore[union-attr]
+            timeout=_FLEET_PROBE_TIMEOUT_SEC,
+        )
         member_ids = parse_group_member_list_user_ids(raw)
         if member_ids:
             return sorted(q for q in scope if q in member_ids)
@@ -353,7 +359,10 @@ async def list_local_fleet_bots_in_group(group_id: int) -> list[int]:
     out: list[int] = []
     for bid in sorted(scope):
         try:
-            await caller.get_group_member_info(group_id=group_id, user_id=int(bid), no_cache=True)  # type: ignore[union-attr]
+            await asyncio.wait_for(
+                caller.get_group_member_info(group_id=group_id, user_id=int(bid), no_cache=True),  # type: ignore[union-attr]
+                timeout=_FLEET_PROBE_TIMEOUT_SEC,
+            )
         except Exception:
             continue
         out.append(int(bid))
