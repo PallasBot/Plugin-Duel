@@ -172,7 +172,7 @@ async def resolve_unified_group_online_bot_ids(group_id: int) -> list[int]:
         return []
     local = frozenset(int(k) for k in bots if str(k).isdigit()) & catalog
     locally_observed = await resolve_local_connected_bots_in_group(group_id)
-    if len(locally_observed) >= 2:
+    if locally_observed:
         return locally_observed
     member_ids: set[int] = set()
     try:

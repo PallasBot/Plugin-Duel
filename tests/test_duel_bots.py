@@ -48,11 +48,11 @@ def test_unified_resolver_prefers_recent_local_observations(monkeypatch) -> None
 
     class FakeBot:
         async def get_group_member_list(self, **_kwargs):
-            raise RuntimeError("member list unavailable")
+            raise AssertionError("member list should not be queried when local observation exists")
 
     monkeypatch.setattr(platform, "get_catalog_bot_ids", lambda: {1, 2})
     monkeypatch.setattr(duel_bots, "get_bots", lambda: {"1": FakeBot()})
-    local = [1, 2]
+    local = [1]
     monkeypatch.setattr(duel_bots, "resolve_local_connected_bots_in_group", AsyncMock(return_value=local))
     probe = AsyncMock(side_effect=AssertionError("full probe should not run"))
     monkeypatch.setattr(duel_bots, "probe_fleet_bots_in_group", probe)
