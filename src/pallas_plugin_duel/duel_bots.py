@@ -29,6 +29,24 @@ _ROUND_COUNT_RE = re.compile(r"(\d{1,2})\s*(?:幕|回合)")
 
 # 复读 fanout / 决斗等高频路径：按群缓存在线 fleet 牛，避免 member API 异常时反复全舰队 probe
 _GROUP_ONLINE_BOTS_TTL_SEC = GROUP_ONLINE_TTL_SEC
+_FLEET_PROBE_TIMEOUT_SEC = 8.0
+_FLEET_PROBE_NEGATIVE_TTL_SEC = 30.0
+
+
+def _warn_fleet_probe_timeout(gid: int) -> None:
+    from pallas.core.foundation.logging import log_rate_limited
+
+    log_rate_limited(
+        logger,
+        "warning",
+        f"duel_bots.fleet_probe_timeout.{gid}",
+        "Resolving online fleet bots for group [{}] timed out",
+        gid,
+    )
+
+
+async def _store_negative_fleet_cache(gid: int) -> None:
+    await store_cached_group_bot_ids(gid, [], namespace=NS_FLEET, ttl_sec=_FLEET_PROBE_NEGATIVE_TTL_SEC)
 
 
 def clear_group_online_bot_ids_cache() -> None:
@@ -120,7 +138,15 @@ async def list_group_online_bot_ids(group_id: int) -> list[int]:
     if cached is not None:
         return cached
 
-    result = await resolve_shard_group_online_bot_ids(gid)
+    try:
+        result = await asyncio.wait_for(
+            resolve_shard_group_online_bot_ids(gid),
+            timeout=_FLEET_PROBE_TIMEOUT_SEC,
+        )
+    except TimeoutError:
+        _warn_fleet_probe_timeout(gid)
+        await _store_negative_fleet_cache(gid)
+        return []
     await store_cached_group_bot_ids(gid, result, namespace=NS_FLEET)
     return result
 
@@ -145,6 +171,9 @@ async def resolve_unified_group_online_bot_ids(group_id: int) -> list[int]:
     if caller is None:
         return []
     local = frozenset(int(k) for k in bots if str(k).isdigit()) & catalog
+    locally_observed = await resolve_local_connected_bots_in_group(group_id)
+    if len(locally_observed) >= 2:
+        return locally_observed
     member_ids: set[int] = set()
     try:
         raw = await caller.get_group_member_list(group_id=group_id, no_cache=True)  # type: ignore[union-attr]
@@ -157,7 +186,7 @@ async def resolve_unified_group_online_bot_ids(group_id: int) -> list[int]:
     probed = await probe_fleet_bots_in_group(caller, group_id, local)
     if len(probed) >= 2:
         return probed
-    return await resolve_local_connected_bots_in_group(group_id)
+    return locally_observed
 
 
 async def resolve_shard_group_online_bot_ids(group_id: int) -> list[int]:
