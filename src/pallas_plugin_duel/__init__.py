@@ -177,6 +177,7 @@ __plugin_meta__ = PluginMetadata(
         "menu_data": [
             {
                 "func": "牛牛决斗",
+                "group": "开局与模式",
                 "trigger_method": "on_message",
                 "trigger_scene": SCENE_GROUP,
                 "trigger_condition": "牛牛决斗 @一名对手 [N幕|N回合]",
@@ -189,6 +190,7 @@ __plugin_meta__ = PluginMetadata(
             },
             {
                 "func": "双牛决斗",
+                "group": "开局与模式",
                 "trigger_method": "on_message",
                 "trigger_scene": SCENE_GROUP,
                 "trigger_condition": "牛牛决斗 @牛A @牛B [N幕|N回合]",
@@ -200,6 +202,7 @@ __plugin_meta__ = PluginMetadata(
             },
             {
                 "func": "八角笼牛",
+                "group": "开局与模式",
                 "trigger_method": "on_message",
                 "trigger_scene": SCENE_GROUP,
                 "trigger_condition": "八角笼牛 [N幕|N回合]",
@@ -212,6 +215,7 @@ __plugin_meta__ = PluginMetadata(
             },
             {
                 "func": "决斗抢答",
+                "group": "对局流程",
                 "trigger_method": "on_message",
                 "trigger_scene": SCENE_GROUP,
                 "trigger_condition": "按幕面提示发干员名或关键词",
@@ -224,6 +228,7 @@ __plugin_meta__ = PluginMetadata(
             },
             {
                 "func": "决斗事件重载",
+                "group": "维护",
                 "trigger_method": "on_message",
                 "trigger_scene": SCENE_GROUP,
                 "trigger_condition": "决斗事件重载",
