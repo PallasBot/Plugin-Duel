@@ -47,7 +47,11 @@ _restore_tasks: dict[tuple[int, int], asyncio.Task[None]] = {}
 
 
 def resolve_winner_loser(challenger_id: str, defender_id: str, stacks: DuelStacks) -> tuple[str, str] | None:
-    """与终幕胜负一致；平局返回 None。"""
+    """与终幕胜负一致；投降直接判负，平局返回 None。"""
+    if stacks.surrender_by == "challenger":
+        return defender_id, challenger_id
+    if stacks.surrender_by == "defender":
+        return challenger_id, defender_id
     chp, dhp = stacks.challenger_hp, stacks.defender_hp
     if chp <= 0 and dhp <= 0:
         return None

@@ -35,6 +35,13 @@ from pallas_plugin_duel.duel_message import (
     duel_text,
     message_has_content,
 )
+from pallas_plugin_duel.duel_surrender import (
+    DuelSurrenderError,
+    clear_duel_surrender_control,
+    duel_sleep,
+    raise_if_duel_surrendered,
+    register_duel_surrender_control,
+)
 from pallas_plugin_duel.duel_terms import (
     CLASH_SILENT_ATTACKER,
     CLASH_SILENT_DEFENDER,
@@ -84,6 +91,7 @@ class DuelStacks:
     defender_buff: int = 0
     defender_debuff: int = 0
     field: int = 0
+    surrender_by: Actor | None = None
 
     def clamp(self) -> None:
         """裁剪到各栈上限。"""
@@ -887,6 +895,21 @@ def summarize_winner(
     return head + tag + tail
 
 
+def summarize_surrender(challenger_id: str, defender_id: str, actor: Actor) -> Message:
+    """投降终幕：认输者判负，对手获胜。"""
+    if actor == "challenger":
+        loser_id, winner_id = challenger_id, defender_id
+    else:
+        loser_id, winner_id = defender_id, challenger_id
+    return (
+        duel_text("战局骤止。")
+        + duel_text(duel_label_for(loser_id))
+        + duel_text(" 举手投降，")
+        + duel_text(duel_label_for(winner_id))
+        + duel_text(" 不战而胜。")
+    )
+
+
 def _maybe_pick_ark_ctx(ev: LoadedEvent) -> dict[str, str] | None:
     """若本事件需要，则随机一名干员并生成占位上下文。"""
     if not event_needs_ark_context(ev):
@@ -1263,13 +1286,23 @@ async def play_clash_hero_events(
     )
 
 
-async def pause_between_duel_rounds(round_index: int, pause_lo: float, pause_hi: float) -> None:
-    """幕间停顿；第 1 幕前不等待。"""
-    if round_index <= 1:
+async def pause_between_duel_rounds(
+    round_index: int,
+    pause_lo: float,
+    pause_hi: float,
+    *,
+    group_id: int | None = None,
+) -> None:
+    """幕间停顿；第 1 幕前不等待，仍检查投降。"""
+    if round_index <= 1 or (pause_lo <= 0 and pause_hi <= 0):
+        if group_id is not None:
+            raise_if_duel_surrendered(group_id)
         return
-    if pause_lo <= 0 and pause_hi <= 0:
+    delay = random.uniform(pause_lo, pause_hi)
+    if group_id is None:
+        await asyncio.sleep(delay)
         return
-    await asyncio.sleep(random.uniform(pause_lo, pause_hi))
+    await duel_sleep(group_id, delay)
 
 
 async def play_duel_rounds(
@@ -1311,7 +1344,15 @@ async def play_duel_rounds(
     rounds = total_rounds if total_rounds is not None else plugin_config.duel_total_rounds
     plan = run_round_plan(rounds)
     narr = DuelNarrativeLog()
+    control = register_duel_surrender_control(
+        group_id,
+        challenger_id,
+        defender_id,
+        challenger_is_bot=challenger_is_bot or bot_mode,
+        defender_is_bot=defender_is_bot or bot_mode,
+    )
     try:
+        raise_if_duel_surrendered(group_id)
         opener = (
             duel_text("擂台灯光压暗。")
             + duel_at(challenger_id)
@@ -1339,9 +1380,10 @@ async def play_duel_rounds(
         )
 
         for i, kind in enumerate(plan, start=1):
+            raise_if_duel_surrendered(group_id)
             if stacks.is_ko():
                 break
-            await pause_between_duel_rounds(i, pause_lo, pause_hi)
+            await pause_between_duel_rounds(i, pause_lo, pause_hi, group_id=group_id)
             round_buf_token = begin_round_line_buffer(
                 group_id=group_id,
                 matcher=matcher,
@@ -1500,7 +1542,8 @@ async def play_duel_rounds(
             if stacks.is_ko():
                 break
 
-        await asyncio.sleep(random.uniform(pause_lo, pause_hi))
+        await duel_sleep(group_id, random.uniform(pause_lo, pause_hi))
+        clear_duel_surrender_control(group_id, control)
         await send_duel_line(
             group_id,
             summarize_winner(
@@ -1518,7 +1561,23 @@ async def play_duel_rounds(
             defender_is_bot=defender_is_bot,
             speaker="neutral",
         )
+    except DuelSurrenderError as signal:
+        stacks.surrender_by = signal.actor
+        clear_duel_surrender_control(group_id, control)
+        await send_duel_line(
+            group_id,
+            summarize_surrender(challenger_id, defender_id, signal.actor),
+            matcher=matcher,
+            challenger_id=challenger_id,
+            defender_id=defender_id,
+            bot_mode=bot_mode,
+            challenger_is_bot=challenger_is_bot,
+            defender_is_bot=defender_is_bot,
+            speaker="neutral",
+            immediate=True,
+        )
     finally:
+        clear_duel_surrender_control(group_id, control)
         reset_duel_labels(labels_token)
         reset_duel_routing_bot(routing_token)
     return stacks

@@ -51,6 +51,12 @@ from pallas_plugin_duel.duel_round_engine import (
     try_claim_duel_user_reply,
 )
 from pallas_plugin_duel.duel_session import clear_duel_pair, start_duel_pair
+from pallas_plugin_duel.duel_surrender import (
+    can_surrender_now,
+    get_duel_surrender_control,
+    is_surrender_phrase,
+    request_duel_surrender,
+)
 
 
 @get_driver().on_startup
@@ -230,6 +236,18 @@ __plugin_meta__ = PluginMetadata(
                 ),
             },
             {
+                "func": "决斗投降",
+                "group": "对局流程",
+                "trigger_method": "on_message",
+                "trigger_scene": SCENE_GROUP,
+                "trigger_condition": "对局中发送「投降」或「认输」",
+                "brief_des": "参战者认输并结束本场决斗",
+                "detail_des": (
+                    "仅参战的人类玩家本人可投降；发送后立即结束本场决斗，由对手获胜并照常结算胜负惩罚。"
+                    "双牛对局不可投降。"
+                ),
+            },
+            {
                 "func": "决斗事件重载",
                 "group": "维护",
                 "trigger_method": "on_message",
@@ -262,6 +280,14 @@ __plugin_meta__ = PluginMetadata(
                             "认错或超时会失利，牛牛也可能自动应答。"
                         ),
                         "keywords": "抢答,干员,关键词,幕,回合",
+                    },
+                    {
+                        "title": "对局中投降",
+                        "content": (
+                            "决斗进行中，参战的人类玩家发送「投降」或「认输」即可立即认输，"
+                            "由对手获胜并结算胜负惩罚；非参战者或双牛对局发送无效。"
+                        ),
+                        "keywords": "投降,认输,放弃,结束决斗",
                     },
                     {
                         "title": "事件重载",
@@ -305,6 +331,14 @@ async def is_duel_qte_msg(bot: Bot, event: GroupMessageEvent, state: T_State) ->
     return not await duel_plugin_disabled(bot, event) and await duel_qte_exact_rule(bot, event, state)
 
 
+async def is_duel_surrender_msg(bot: Bot, event: GroupMessageEvent, state: T_State) -> bool:
+    if not is_surrender_phrase(event.get_plaintext()):
+        return False
+    if await duel_plugin_disabled(bot, event):
+        return False
+    return can_surrender_now(get_duel_surrender_control(event.group_id), event.get_user_id())
+
+
 duel_msg = on_message(
     priority=3,
     block=True,
@@ -321,6 +355,12 @@ duel_qte_msg = on_message(
     priority=2,
     block=True,
     rule=Rule(is_duel_qte_msg),
+    permission=permission.GROUP,
+)
+duel_surrender_msg = on_message(
+    priority=2,
+    block=True,
+    rule=Rule(is_duel_surrender_msg),
     permission=permission.GROUP,
 )
 reload_duel_events_msg = on_message(
@@ -670,6 +710,22 @@ async def _(bot: Bot, event: GroupMessageEvent, state: T_State) -> None:
     if event.group_id in BLOCK_LIST:
         return
     complete_duel_qte(event)
+
+
+@duel_surrender_msg.handle()
+async def _(bot: Bot, event: GroupMessageEvent, state: T_State) -> None:
+    if event.group_id in BLOCK_LIST:
+        return
+    actor = request_duel_surrender(event.group_id, event.get_user_id())
+    if actor is None:
+        return
+    logger.info(
+        format_plugin_event(
+            "duel_surrender",
+            f"Bot [{event.self_id}] observed user [{event.get_user_id()}] surrendering a duel "
+            f"in group [{event.group_id}], side [{actor}]",
+        )
+    )
 
 
 @reload_duel_events_msg.handle()

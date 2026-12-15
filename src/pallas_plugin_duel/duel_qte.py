@@ -23,6 +23,7 @@ from pallas_plugin_duel.duel_message import (
     duel_text,
     message_has_content,
 )
+from pallas_plugin_duel.duel_surrender import wait_duel_future
 from pallas_plugin_duel.duel_terms import (
     EXCHANGE_QTE_DEFAULT_PROMPT,
     EXCHANGE_QTE_RACE_PROMPT,
@@ -905,7 +906,7 @@ async def _run_operator_intrusion_race_qte(
     )
     winner_uid: str | None = None
     try:
-        winner_uid = await asyncio.wait_for(fut, timeout=window_sec + 1.0)
+        winner_uid = await wait_duel_future(group_id, fut, timeout_sec=window_sec + 1.0)
     except TimeoutError:
         winner_uid = None
         logger.info(
@@ -1227,7 +1228,7 @@ async def _run_operator_intrusion_qte(
     schedule_bot_qte_auto_answer(group_id, responder, required_key, fut, window_sec, qte_kind="intrusion")
     ok = False
     try:
-        ok = await asyncio.wait_for(fut, timeout=window_sec + 1.0)
+        ok = await wait_duel_future(group_id, fut, timeout_sec=window_sec + 1.0)
     except TimeoutError:
         ok = False
         logger.info(
@@ -1506,7 +1507,7 @@ async def _run_keyword_race_qte(
     )
     winner_uid: str | None = None
     try:
-        winner_uid = await asyncio.wait_for(fut, timeout=window_sec + 1.0)
+        winner_uid = await wait_duel_future(group_id, fut, timeout_sec=window_sec + 1.0)
     except TimeoutError:
         winner_uid = None
         logger.info(
@@ -1751,7 +1752,7 @@ async def run_event_qte_if_any(
     )
     ok = False
     try:
-        ok = await asyncio.wait_for(fut, timeout=window_sec + 1.0)
+        ok = await wait_duel_future(group_id, fut, timeout_sec=window_sec + 1.0)
     except TimeoutError:
         ok = False
         logger.info(

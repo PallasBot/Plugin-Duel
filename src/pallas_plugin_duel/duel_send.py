@@ -24,6 +24,7 @@ from pallas_plugin_duel.duel_message import (
     message_has_content,
 )
 from pallas_plugin_duel.duel_session import register_duel_narrative_line
+from pallas_plugin_duel.duel_surrender import raise_if_duel_surrendered
 
 if TYPE_CHECKING:
     from nonebot.matcher import Matcher
@@ -327,6 +328,7 @@ async def deliver_duel_line(
     split_image_on_fail: bool = False,
 ) -> bool:
     """实际发群并登记复读忽略。乱入可拆成文本+图片两条，保证头像发出。"""
+    raise_if_duel_surrendered(group_id)
     chunk = coerce_duel_message(text)
     if not message_has_content(chunk) and not image_bytes:
         return False
