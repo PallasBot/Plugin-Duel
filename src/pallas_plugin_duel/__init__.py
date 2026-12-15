@@ -540,7 +540,7 @@ async def duel(matcher, bot: Bot, event: GroupMessageEvent, state: T_State) -> N
             event.group_id,
             event.user_id,
         )
-        await send_duel_user_reply(matcher, event.group_id, "台上还缺一位对手，无法开演。")
+        await send_duel_user_reply(matcher, event.group_id, "台上还缺一位对手，请 @ 一名群友后再开演。")
         return
 
     defender = ats[0]
