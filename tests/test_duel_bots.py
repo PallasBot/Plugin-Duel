@@ -20,6 +20,18 @@ def test_parse_duel_at_qqs_ignores_non_numeric_target() -> None:
     assert parse_duel_at_qqs(event) == ["3023094357"]
 
 
+def test_round_count_error_gives_copyable_range() -> None:
+    from pallas_plugin_duel import duel_bots
+    from pallas_plugin_duel.config import plugin_config
+
+    event = SimpleNamespace(get_plaintext=lambda: "牛牛决斗 @1 99幕")
+
+    rounds, error = duel_bots.resolve_duel_round_count(event)
+
+    assert rounds == plugin_config.duel_total_rounds
+    assert error == f"博士，幕数只能在 1～{plugin_config.duel_player_rounds_max} 之间，例如「1幕」。"
+
+
 def test_duel_qte_replies_are_not_forced_to_the_host_bot() -> None:
     from pallas_plugin_duel import __plugin_meta__
 

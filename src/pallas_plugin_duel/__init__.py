@@ -108,9 +108,11 @@ __plugin_meta__ = PluginMetadata(
     name="牛牛决斗",
     description="泰拉风味多幕决斗，支持群友、双牛与八角笼。",
     usage=join_usage(
-        usage_line("牛牛决斗 @对手 [N幕|N回合]", "与一名对手对决"),
+        usage_line("牛牛决斗 @对手", "与一名对手对决；可选加幕数"),
+        usage_line("牛牛决斗 @对手 1幕", "示例：指定为 1 幕"),
         usage_line("牛牛决斗 @牛A @牛B", "指定两只牛牛对决"),
-        usage_line("八角笼牛 [N幕|N回合]", "随机两只在线牛牛"),
+        usage_line("八角笼牛", "随机两只在线牛牛；可选加幕数"),
+        usage_line("八角笼牛 1幕", "示例：指定为 1 幕"),
         usage_line("决斗事件重载", "热更新剧情包与干员表"),
     ),
     type="application",
@@ -180,12 +182,12 @@ __plugin_meta__ = PluginMetadata(
                 "group": "开局与模式",
                 "trigger_method": "on_message",
                 "trigger_scene": SCENE_GROUP,
-                "trigger_condition": "牛牛决斗 @一名对手 [N幕|N回合]",
+                "trigger_condition": "牛牛决斗 @一名对手（可选加幕数，如 1幕）",
                 "command_permission": "duel.duel",
                 "brief_des": "发起多幕决斗",
                 "detail_des": (
-                    "挑战者 @ 一名决斗者即可开战；可在指令中带「N幕」或「N回合」（如 牛牛决斗 @对手 7幕），"
-                    "不写幕数则使用插件默认场数；按终局血量判胜负，一方可先被 KO。"
+                    "必须 @ 一名群成员；幕数为可选，写数字加「幕」或「回合」，例如「牛牛决斗 @对手 1幕」，"
+                    "不写则使用默认场数；按终局血量判胜负。"
                 ),
             },
             {
@@ -193,11 +195,12 @@ __plugin_meta__ = PluginMetadata(
                 "group": "开局与模式",
                 "trigger_method": "on_message",
                 "trigger_scene": SCENE_GROUP,
-                "trigger_condition": "牛牛决斗 @牛A @牛B [N幕|N回合]",
+                "trigger_condition": "牛牛决斗 @牛A @牛B（可选加幕数）",
                 "command_permission": "duel.duel",
                 "brief_des": "指定两只牛牛同台对决",
                 "detail_des": (
-                    "两名被 @ 者须均为牛牛账号，规则与单人决斗相同，可附带 N幕/N回合；对战期间两头牛在本群互可见消息。"
+                    "必须恰好 @ 两只牛牛；幕数写法同单人决斗，例如「牛牛决斗 @牛A @牛B 1幕」。"
+                    "对战期间两头牛在本群互可见消息。"
                 ),
             },
             {
@@ -205,12 +208,12 @@ __plugin_meta__ = PluginMetadata(
                 "group": "开局与模式",
                 "trigger_method": "on_message",
                 "trigger_scene": SCENE_GROUP,
-                "trigger_condition": "八角笼牛 [N幕|N回合]",
+                "trigger_condition": "八角笼牛（可选加幕数，如 1幕）",
                 "command_permission": "duel.cage",
                 "brief_des": "随机抽两只在线牛牛对决",
                 "detail_des": (
                     "从本群当前在线的牛牛账号中随机配对开战，无需手动 @；"
-                    "可在指令中带「N幕」或「N回合」（如 八角笼牛 7幕），不写则用默认场数。"
+                    "可选加幕数，例如「八角笼牛 1幕」，不写则用默认场数。"
                 ),
             },
             {
@@ -246,9 +249,9 @@ __plugin_meta__ = PluginMetadata(
                     {
                         "title": "如何发起决斗",
                         "content": (
-                            "「牛牛决斗 @对手 [N幕|N回合]」与一名对手对决；"
+                            "「牛牛决斗 @对手」与一名对手对决，可选在末尾加幕数，如「牛牛决斗 @对手 1幕」；"
                             "「牛牛决斗 @牛A @牛B」指定两只牛牛；"
-                            "「八角笼牛 [N幕|N回合]」随机抽两只在线牛牛。"
+                            "「八角笼牛」随机抽两只在线牛牛，也可写成「八角笼牛 1幕」。"
                         ),
                         "keywords": "决斗,牛牛决斗,八角笼,怎么玩,开战",
                     },
@@ -402,6 +405,7 @@ async def run_duel_match(
         await send_duel_user_reply(matcher, event.group_id, "此群台上正有决斗未散，且待战歌落幕。")
         return
     if gate == "cooldown":
+        await send_duel_user_reply(matcher, event.group_id, "博士，刚刚才开过战，稍等片刻再战。")
         return
 
     await bind_group_owned_gate("duel", event.group_id, int(event.self_id), gate_sec=7200)
@@ -437,7 +441,7 @@ async def run_duel_match(
         await send_duel_user_reply(
             matcher,
             event.group_id,
-            "节庆剧目表读不出来……请检查插件内 event_packs/default 下 JSON。",
+            "节庆剧目表暂时读不出来，请稍后再试。",
         )
         return
 
@@ -479,6 +483,7 @@ async def duel_bot_pair(
         await send_duel_user_reply(matcher, event.group_id, "此群台上正有决斗未散，且待战歌落幕。")
         return
     if gate == "cooldown":
+        await send_duel_user_reply(matcher, event.group_id, "博士，刚刚才开过战，稍等片刻再战。")
         return
     try:
         await matcher.send(duel_fight_start_message(a, b))
@@ -508,7 +513,11 @@ async def duel(matcher, bot: Bot, event: GroupMessageEvent, state: T_State) -> N
         if inferred:
             ats = [inferred]
 
-    if len(ats) >= 2:
+    if len(ats) > 2:
+        await send_duel_user_reply(matcher, event.group_id, "一次最多 @ 两位对手，请删去多余的 @ 再试。")
+        return
+
+    if len(ats) == 2:
         if not (is_bot_qq(ats[0]) and is_bot_qq(ats[1])):
             await send_duel_user_reply(
                 matcher,
@@ -521,6 +530,7 @@ async def duel(matcher, bot: Bot, event: GroupMessageEvent, state: T_State) -> N
 
     if len(ats) == 0:
         if raw_message_has_at(event):
+            await send_duel_user_reply(matcher, event.group_id, "没有识别到有效的 @ 对象，请实际 @ 一名群友。")
             return
         if not await try_claim_duel_message(event):
             return

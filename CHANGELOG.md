@@ -6,6 +6,7 @@
 ## [Unreleased]
 
 - fix(deps): 将 anyio/msgpack/multidict 运行时安全下限写入发布依赖 metadata
+- 决斗幕数/无效 @/冷却提示收紧并去掉事件包路径等实现细节，帮助示例改为可直接照抄
 
 ## [4.0.28] - 2026-09-08
 

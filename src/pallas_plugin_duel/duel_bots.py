@@ -439,7 +439,7 @@ def resolve_duel_round_count(event: GroupMessageEvent) -> tuple[int, str | None]
     lo = 1
     hi = plugin_config.duel_player_rounds_max
     if specified < lo or specified > hi:
-        return plugin_config.duel_total_rounds, f"博士，我只能组织{lo}～{hi} 幕的决斗"
+        return plugin_config.duel_total_rounds, f"博士，幕数只能在 {lo}～{hi} 之间，例如「1幕」。"
     return specified, None
 
 

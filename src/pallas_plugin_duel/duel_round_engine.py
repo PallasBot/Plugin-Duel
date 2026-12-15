@@ -420,7 +420,7 @@ def reload_event_pools() -> str:
         f"节庆剧目表已重载，共 {n} 条（{ROUND_KIND_PUBLIC} {len(_pools_cache['public'])} / "
         f"{TAG_EXCHANGE} {len(_pools_cache['exchange'])} / "
         f"攻方 {len(_pools_cache['challenger'])} / 守方 {len(_pools_cache['defender'])}）。\n"
-        f"异邦使者名录：{oc} 名（resource/arknights/operators_6star.json）。"
+        f"干员名录：{oc} 名。"
     )
 
 
