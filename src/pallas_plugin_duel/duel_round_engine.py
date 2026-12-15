@@ -781,7 +781,7 @@ def format_describe(
         for key, val in nums.items():
             t = t.replace(f"<{key}>", str(val))
     if ark:
-        for token, field in (
+        for token, ark_field in (
             ("<O>", "name"),
             ("<P>", "profession_cn"),
             ("<S1>", "skill1_name"),
@@ -795,8 +795,8 @@ def format_describe(
             ("<SKL>", "picked_skill_label"),
             ("<SKK>", "picked_skill_kind_cn"),
         ):
-            default = "？？？" if field == "name" else ""
-            t = t.replace(token, ark.get(field, default))
+            default = "？？？" if ark_field == "name" else ""
+            t = t.replace(token, ark.get(ark_field, default))
     return apply_ab_placeholders(t, challenger_id, defender_id)
 
 
