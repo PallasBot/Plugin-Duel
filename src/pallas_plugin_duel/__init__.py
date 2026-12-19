@@ -177,7 +177,16 @@ __plugin_meta__ = PluginMetadata(
         "hosted_activity_ingress": {
             "plugin_key": "duel",
             "activity_namespace": "duel_group",
-            "command_prefixes": ["牛牛决斗", "八角笼牛", "八角笼斗", "决斗事件重载"],
+            "command_prefixes": [
+                "牛牛决斗",
+                "八角笼牛",
+                "八角笼斗",
+                "决斗事件重载",
+                "投降",
+                "认输",
+                "我投降",
+                "我认输",
+            ],
             "always_pass_prefixes": ["牛牛决斗", "八角笼牛", "八角笼斗"],
             "session_flag": "session_pair",
             "speak_at_fleet_bot_only": True,
