@@ -380,6 +380,12 @@ reload_duel_events_msg = on_message(
 )
 
 
+duel_msg.__pallas_plaintext_prefilter__ = staticmethod(lambda text: text.strip().startswith("牛牛决斗"))
+cage_msg.__pallas_plaintext_prefilter__ = staticmethod(lambda text: text.strip().startswith("八角笼"))
+duel_surrender_msg.__pallas_plaintext_prefilter__ = staticmethod(is_surrender_phrase)
+reload_duel_events_msg.__pallas_plaintext_prefilter__ = staticmethod(lambda text: text.strip() == "决斗事件重载")
+
+
 async def send_duel_user_reply(matcher, group_id: int, message: str | Message) -> None:
     if not await try_claim_duel_user_reply(group_id):
         return
