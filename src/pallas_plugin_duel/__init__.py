@@ -199,10 +199,11 @@ __plugin_meta__ = PluginMetadata(
                 "trigger_scene": SCENE_GROUP,
                 "trigger_condition": "牛牛决斗 @一名对手（可选加幕数，如 1幕）",
                 "command_permission": "duel.duel",
-                "brief_des": "发起多幕决斗",
+                "brief_des": "与 @ 的群友多幕对决，结果可触发限时惩罚",
                 "detail_des": (
                     "必须 @ 一名群成员；幕数为可选，写数字加「幕」或「回合」，例如「牛牛决斗 @对手 1幕」，"
-                    "不写则使用默认场数；按终局血量判胜负。"
+                    "幕数从 1 起，最大幕数由配置决定，不写则使用默认幕数；按终局血量判胜负。"
+                    "若主持牛牛具备群管理权限，胜负可能触发限时群名片及发言相关惩罚；时长由配置决定。"
                 ),
             },
             {
@@ -215,7 +216,7 @@ __plugin_meta__ = PluginMetadata(
                 "brief_des": "指定两只牛牛同台对决",
                 "detail_des": (
                     "必须恰好 @ 两只牛牛；幕数写法同单人决斗，例如「牛牛决斗 @牛A @牛B 1幕」。"
-                    "对战期间两头牛在本群互可见消息。"
+                    "对战期间两头牛在本群互可见消息；胜负可能影响两只牛牛的群名片及发言，惩罚期满恢复。"
                 ),
             },
             {
@@ -223,11 +224,11 @@ __plugin_meta__ = PluginMetadata(
                 "group": "开局与模式",
                 "trigger_method": "on_message",
                 "trigger_scene": SCENE_GROUP,
-                "trigger_condition": "八角笼牛（可选加幕数，如 1幕）",
+                "trigger_condition": "八角笼牛 / 八角笼斗（可选幕数，如 1幕）",
                 "command_permission": "duel.cage",
                 "brief_des": "随机抽两只在线牛牛对决",
                 "detail_des": (
-                    "从本群当前在线的牛牛账号中随机配对开战，无需手动 @；"
+                    "「八角笼牛」与「八角笼斗」均从本群在线牛牛中随机配对，至少需要两只，无需手动 @；"
                     "可选加幕数，例如「八角笼牛 1幕」，不写则用默认场数。"
                 ),
             },
@@ -249,10 +250,11 @@ __plugin_meta__ = PluginMetadata(
                 "group": "对局流程",
                 "trigger_method": "on_message",
                 "trigger_scene": SCENE_GROUP,
-                "trigger_condition": "对局中发送「投降」或「认输」",
+                "trigger_condition": "对局中发送 投降 / 认输 / 我投降 / 我认输",
                 "brief_des": "参战者认输并结束本场决斗",
                 "detail_des": (
-                    "仅参战的人类玩家本人可投降；发送后立即结束本场决斗，由对手获胜并照常结算胜负惩罚。"
+                    "仅参战的人类玩家本人可投降，例如发送「我认输了」；发送后立即结束本场决斗，"
+                    "由对手获胜并照常结算胜负惩罚。"
                     "双牛对局不可投降。"
                 ),
             },
