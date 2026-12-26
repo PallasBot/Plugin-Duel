@@ -128,6 +128,10 @@ def sync_active_qte_group(gid: str) -> None:
     publish_cluster_qte_greeting_if_changed(gid, frozenset(), now)
 
 
+def has_qte_session(event: GroupMessageEvent) -> bool:
+    return str(event.group_id) in _race_sessions or qte_session_id(event.group_id, event.user_id) in _sessions
+
+
 def duel_qte_active_in_group(group_id: int) -> bool:
     """本群是否存在未过期且未完成的 QTE 会话。"""
     gid = str(group_id)

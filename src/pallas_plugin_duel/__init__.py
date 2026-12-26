@@ -41,7 +41,7 @@ from pallas_plugin_duel.duel_bots import (
     resolve_duel_round_count,
 )
 from pallas_plugin_duel.duel_penalty import apply_duel_penalties, resolve_winner_loser
-from pallas_plugin_duel.duel_qte import complete_duel_qte, duel_qte_exact_rule
+from pallas_plugin_duel.duel_qte import complete_duel_qte, duel_qte_exact_rule, has_qte_session
 from pallas_plugin_duel.duel_round_engine import (
     begin_duel_command,
     end_duel_group,
@@ -382,6 +382,7 @@ reload_duel_events_msg = on_message(
 )
 
 
+duel_qte_msg.__pallas_event_prefilter__ = staticmethod(has_qte_session)
 duel_msg.__pallas_plaintext_prefilter__ = staticmethod(lambda text: text.strip().startswith("牛牛决斗"))
 cage_msg.__pallas_plaintext_prefilter__ = staticmethod(lambda text: text.strip().startswith("八角笼"))
 duel_surrender_msg.__pallas_plaintext_prefilter__ = staticmethod(is_surrender_phrase)
