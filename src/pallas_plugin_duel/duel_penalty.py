@@ -356,6 +356,11 @@ duel_penalty_msg = on_message(
 )
 
 
+duel_penalty_msg.__pallas_event_prefilter__ = staticmethod(
+    lambda event: (event.group_id, event.user_id) in _restore_tasks
+)
+
+
 @duel_penalty_msg.handle()
 async def _(bot: Bot, event: GroupMessageEvent) -> None:
     pen = await get_active_penalty_async(event.group_id, int(event.user_id))
